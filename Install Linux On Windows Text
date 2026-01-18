@@ -1,0 +1,156 @@
+
+
+
+open powershell as an administrator
+
+now go to D drive directory 
+
+PS D:\> mkdir wsl
+PS D:\> cd wsl
+PS D:\wsl> mkdir Ubuntu
+PS D:\wsl> cd Ubuntu
+PS D:\wsl\Ubuntu>Invoke-WebRequest -Uri "https://mirror.twds.com.tw/ubuntu-cloud-images/wsl/releases/24.04/current/ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz" -OutFile ubuntu.tar.gz
+PS D:\wsl\Ubuntu> wsl --import Ubuntu D:\wsl\Ubuntu D:\wsl\Ubuntu\ubuntu.tar.gz --version 2
+PS D:\wsl\Ubuntu> wsl -d Ubuntu
+root@PiyushKumar:/mnt/d/wsl/Ubuntu# sudo apt update
+sudo apt upgrade -y
+sudo apt autoremove -y
+root@PiyushKumar:/mnt/d/wsl/Ubuntu# sudo apt install -y git curl vim build-essential
+root@PiyushKumar:/mnt/d/wsl/Ubuntu# pwd
+/mnt/d/wsl/Ubuntu
+root@PiyushKumar:/mnt/d/wsl/Ubuntu# exit
+logout
+
+PS D:\wsl\Ubuntu> wsl -d Ubuntu
+>>
+root@PiyushKumar:/mnt/d/wsl/Ubuntu# adduser piyush_kumar
+
+Enter the new value, or press ENTER for the default
+        Full Name []:
+        Room Number []:
+        Work Phone []:
+        Home Phone []:
+        Other []:
+Is the information correct? [Y/n] Y
+
+root@PiyushKumar:/mnt/d/wsl/Ubuntu# usermod -aG sudo piyush_kumar
+root@PiyushKumar:/mnt/d/wsl/Ubuntu# exit
+logout
+
+PS D:\wsl\Ubuntu> notepad $env:USERPROFILE\.wslconfig
+>>
+PS D:\wsl\Ubuntu> wsl --shutdown
+>>
+PS D:\wsl\Ubuntu> wsl -d Ubuntu
+>>
+root@PiyushKumar:/mnt/d/wsl/Ubuntu# id -u piyush_kumar
+1003
+root@PiyushKumar:/mnt/d/wsl/Ubuntu# nano /etc/wsl.conf
+root@PiyushKumar:/mnt/d/wsl/Ubuntu# exit
+logout
+PS D:\wsl\Ubuntu> wsl --shutdown
+>>
+
+
+
+root@PiyushKumar:/mnt/d/wsl/Ubuntu# nano /etc/wsl.conf
+root@PiyushKumar:/mnt/d/wsl/Ubuntu# exit
+logout
+PS D:\wsl\Ubuntu> wsl --shutdown
+>>
+
+PS D:\wsl\Ubuntu> wsl -d Ubuntu
+>>
+
+
+
+
+piyush_kumar@PiyushKumar:/mnt/d/wsl/Ubuntu$
+
+
+
+
+=================================== Now Open Ubuntu ====================
+
+
+Install basic tools:
+
+sudo apt install -y git curl vim build-essential
+
+
+Install Docker (optional, use Docker Desktop integration for WSL):
+
+sudo apt install -y docker.io
+sudo usermod -aG docker $USER
+# logout & login WSL shell for group change to take effect
+
+
+
+Install kubectl 
+
+curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+chmod +x kubectl
+sudo mv kubectl /usr/local/bin/
+kubectl version --client
+
+
+
+
+Install minikube:
+
+curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
+sudo install minikube-linux-amd64 /usr/local/bin/minikube
+minikube version
+
+
+Start Minikube without sudo (very important!):
+
+minikube start --driver=docker
+
+
+----------------------------------------------------
+
+Edit /etc/wsl.conf
+
+Still inside Ubuntu as root:
+
+nano /etc/wsl.conf
+
+
+Add this content:
+[user]
+default=piyush_kumar
+
+Shutdown WSL
+
+In PowerShell:
+
+wsl --shutdown
+
+4️⃣ Start Ubuntu again
+wsl -d Ubuntu
+
+
+Save and exit nano (if not done already):
+
+Ctrl+O → Enter → Ctrl+X
+
+
+
+Option 1: Set default user by name (preferred)
+
+Edit /etc/wsl.conf like this:
+
+[user]
+default=piyush_kumar
+
+hen:
+
+exit      # if inside Ubuntu
+wsl --shutdown
+wsl -d Ubuntu
+
+
+You should get:
+
+piyush_kumar@PiyushKumar:~$
