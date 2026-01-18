@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WSL Ubuntu Manual Installation Guide</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px;
+            color: #24292e;
+        }
+        h1 { border-bottom: 1px solid #eaecef; padding-bottom: 0.3em; }
+        h2 { border-bottom: 1px solid #eaecef; padding-bottom: 0.3em; margin-top: 24px; }
+        code {
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+            background-color: #f6f8fa;
+            padding: 0.2em 0.4em;
+            border-radius: 3px;
+            font-size: 85%;
+        }
+        pre {
+            padding: 16px;
+            overflow: auto;
+            font-size: 85%;
+            line-height: 1.45;
+            background-color: #f6f8fa;
+            border-radius: 3px;
+            border: 1px solid #ddd;
+        }
+        pre code {
+            background-color: transparent;
+            padding: 0;
+        }
+        .step { margin-bottom: 20px; }
+        .note {
+            background-color: #fffbdd;
+            padding: 10px;
+            border-left: 5px solid #ffe564;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Manual Installation of Ubuntu 24.04 on WSL (D: Drive) with Kubernetes</h1>
+    <p>This guide documents the step-by-step process to manually install Ubuntu on a secondary drive (D:), configure a non-root user, install development tools, and set up a local Kubernetes environment using Minikube.</p>
+
+    <h2>Prerequisites</h2>
+    <ul>
+        <li><strong>Windows 10 or 11</strong> with WSL2 enabled.</li>
+        <li><strong>Docker Desktop</strong> installed on Windows and running.</li>
+        <li>Administrator access to <strong>PowerShell</strong>.</li>
+    </ul>
+
+    <hr>
+
+    <div class="step">
+        <h2>Step 1: Prepare Directory and Download Image</h2>
+        <p>Since specific Microsoft and Canonical links often throw SSL/TLS errors in PowerShell, we use a reliable mirror or manual download.</p>
+        <ol>
+            <li>Open <strong>PowerShell as Administrator</strong>.</li>
+            <li>Create the directory structure on your D: drive:
+<pre><code>mkdir D:\wsl\Ubuntu
+cd D:\wsl\Ubuntu</code></pre>
+            </li>
+            <li>Download the Ubuntu 24.04 (Noble Numbat) filesystem tarball.
+                <br><em>(Command split for readability)</em>:
+<pre><code>Invoke-WebRequest 
+-Uri "https://mirror.twds.com.tw/ubuntu-cloud-images/wsl/releases/24.04/current/ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz" `
+-OutFile ubuntu.tar.gz</code></pre>
+            </li>
+        </ol>
+    </div>
+
+    <div class="step">
+        <h2>Step 2: Import Distro to WSL</h2>
+        <p>We will import the downloaded tarball as a new WSL distribution named "Ubuntu".</p>
+        <ol>
+            <li>Run the import command in PowerShell:
+<pre><code>wsl --import Ubuntu 
+D:\wsl\Ubuntu 
+D:\wsl\Ubuntu\ubuntu.tar.gz 
+--version 2</code></pre>
+            </li>
+            <li>Verify the installation and log in (you will be logged in as <strong>root</strong> initially):
+<pre><code>wsl -d Ubuntu</code></pre>
+            </li>
+        </ol>
+    </div>
+
+    <div class="step">
+        <h2>Step 3: Update System & Install Dependencies</h2>
+        <p>Now inside the WSL Ubuntu terminal (as root), update the package repositories and install essential tools.</p>
+        <ol>
+            <li>Update and upgrade packages:
+<pre><code>sudo apt update
+sudo apt upgrade -y</code></pre>
+            </li>
+            <li>Remove unused dependencies to keep the system clean:
+<pre><code>sudo apt autoremove -y</code></pre>
+            </li>
+            <li>Install Git, Curl, Vim, and Build Essentials:
+<pre><code>sudo apt install -y git curl vim build-essential</code></pre>
+            </li>
+        </ol>
+    </div>
+
+    <div class="step">
+        <h2>Step 4: Create User and Configure Default Login</h2>
+        <p>Imported WSL distros default to the <code>root</code> user. We need to create a standard user and configure WSL to log in as that user automatically.</p>
+        <ol>
+            <li><strong>Create the user</strong> (Replace <code>piyush_kumar</code> with your username):
+<pre><code>adduser piyush_kumar
+# Follow the prompts to set a password</code></pre>
+            </li>
+            <li><strong>Grant sudo privileges</strong>:
+<pre><code>usermod -aG sudo piyush_kumar</code></pre>
+            </li>
+            <li><strong>Set default user via config</strong>:
+                <ul>
+                    <li>Create/Edit the <code>wsl.conf</code> file:
+<pre><code>nano /etc/wsl.conf</code></pre>
+                    </li>
+                    <li>Paste the following content:
+<pre><code>[user]
+default=piyush_kumar</code></pre>
+                    </li>
+                    <li>Save and exit (<code>Ctrl+O</code>, <code>Enter</code>, then <code>Ctrl+X</code>).</li>
+                </ul>
+            </li>
+            <li><strong>Exit</strong> the WSL shell:
+<pre><code>exit</code></pre>
+            </li>
+            <li><strong>Restart WSL</strong> (Back in PowerShell):
+<pre><code>wsl --shutdown
+wsl -d Ubuntu</code></pre>
+                <p><em>You should now be logged in as <code>piyush_kumar</code>.</em></p>
+            </li>
+        </ol>
+    </div>
+
+    <div class="step">
+        <h2>Step 5: Install Kubernetes Tools (Kubectl & Minikube)</h2>
+        
+        <h3>1. Install Kubectl</h3>
+        <ol>
+            <li>Download the latest stable release:
+<pre><code>curl -LO \
+"https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"</code></pre>
+            </li>
+            <li>Make binary executable and move to path:
+<pre><code>chmod +x kubectl
+sudo mv kubectl /usr/local/bin/</code></pre>
+            </li>
+            <li>Verify installation:
+<pre><code>kubectl version --client</code></pre>
+            </li>
+        </ol>
+
+        <h3>2. Install Minikube</h3>
+        <ol>
+            <li>Download the Minikube binary:
+<pre><code>curl -LO \
+https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64</code></pre>
+            </li>
+            <li>Install it:
+<pre><code>sudo install minikube-linux-amd64 /usr/local/bin/minikube</code></pre>
+            </li>
+            <li>Verify installation:
+<pre><code>minikube version</code></pre>
+            </li>
+        </ol>
+    </div>
+
+    <div class="step">
+        <h2>Step 6: Start Kubernetes Cluster</h2>
+        <div class="note"><strong>Note:</strong> Ensure Docker Desktop is running on Windows before proceeding.</div>
+        <ol>
+            <li><strong>Start Minikube</strong>:
+<pre><code>minikube start --driver=docker</code></pre>
+            </li>
+            <li><strong>Troubleshooting Connection Issues</strong>:<br>
+                If you encounter <code>CoreDNS</code> errors or <code>connection refused</code>, perform a clean reset:
+<pre><code>minikube delete
+minikube start --driver=docker</code></pre>
+            </li>
+            <li><strong>Verify Cluster Status</strong>:
+<pre><code>kubectl get nodes
+kubectl get pods -A</code></pre>
+            </li>
+        </ol>
+    </div>
+
+</body>
+</html>
